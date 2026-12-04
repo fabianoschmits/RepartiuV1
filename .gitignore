@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+out/
+coverage/
+*.log
+supabase/.temp/
+supabase/.branches/
+.vercel/
+.DS_Store
+Thumbs.db
+Repartiu_Antigravity_Atualizado.zip
+Repartiu_Antigravity_Atualizado/

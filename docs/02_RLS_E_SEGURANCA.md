@@ -1,0 +1,38 @@
+> Atualização: leia também `05_REGRAS_E_CONTRATOS_V2.md` para as novas tabelas, RPCs e permissões.
+
+# RLS, credenciais e segurança
+
+## Matriz de acesso
+| Recurso | Dono/coorganizador | Recebedor delegado | Convidado com token | Link público / anon direto |
+|---|---|---|---|---|
+| profiles | apenas o próprio | não | não | não |
+| events/event_staff | seus eventos, alterações por RPC | título/status financeiro via API | título e estado do próprio evento | convite projetado, não tabela |
+| event_finance/Pix | seus eventos; alteração bloqueada após fechamento | acesso financeiro restrito; não muda chave | chave após rateio fechado, somente participante confirmado | não |
+| event_participants | seus eventos | nomes/cotas do acerto | próprio registro e dependentes vinculados | contagem, sem nomes |
+| expenses/invoices/splits | seus eventos; RPCs | não, apenas saldos | própria cota; sem nota fiscal de terceiros | não |
+| settlement_versions/lines | seus eventos | projeção da versão atual | própria cota/saldo | não |
+| payments/provas | seus eventos; revisão por RPC | projeção e revisão daquele evento | seus comprovantes; informar, nunca confirmar | não |
+| storage | leitura privada de docs autorizados | URL assinada prova vinculada | URL assinada própria prova/capa | somente capa do convite por API |
+| guest_access/receiver_access/rate_limits | emissão/revogação por RPC; sem leitura de hashes | token próprio | token próprio | sem acesso |
+| histórico/credit_transfers | seus eventos | somente financeiro necessário | estado próprio | não |
+
+RLS em todas as 29 tabelas da aplicação. `authenticated` tem SELECT sob políticas; somente `profiles` permite INSERT/UPDATE de colunas específicas do próprio usuário. Escritas críticas usam SECURITY DEFINER com `search_path=''`, nomes qualificados, `auth.uid()`/autorização explícita, bloqueio de linha `FOR UPDATE`, `REVOKE EXECUTE` e grants seletivos. `anon` não tem acesso direto às tabelas/RPCs privadas. A service role ignora RLS: mantenha-a apenas no servidor e exponha **somente** as rotas allowlisted. Não criar endpoint genérico que aceite nome de tabela, SQL ou RPC vindo do cliente. As RPCs `server_*` são exclusivas do papel `service_role`.
+
+## Capacidades sem conta
+- Código público de convite: 192 bits aleatórios, revogável, expiração opcional. Não inclui dados pessoais no URL. Compartilhar somente por ação do usuário. Exibir o endereço a quem tem convite é uma decisão do produto; avise o organizador. Não indexar páginas `/e`, `/acesso`, `/recebedor`, `/app` (robots/meta noindex).
+- Token privado convidado/recebedor: 256 bits, somente SHA-256 no banco, expiração/revogação, escopo por evento e participante/função. Token nunca em URL query, histórico de analytics ou logs; link usa fragmento `#token=...` e troca via POST, removendo fragmento imediatamente. Cookie `HttpOnly`, `Secure` em produção, SameSite=Lax, sem acesso JS. Use HTTPS.
+- RSVP com UUID idempotente aleatório e HMAC server-side para retries. Nunca usar nome ou CPF como autenticação. A chave HMAC precisa permanecer estável; recuperação de sessão após troca de dispositivo é por reemissão do organizador e canal conhecido. Implementar botão 'Meu acesso / solicitar link' sem enumerar convidados. Não permitir tomada de conta por nome igual, contato não verificado ou simples código público. O convidado não cria Auth user.
+- Rate-limit server-side por fingerprint HMAC de IP confiável e escopo, com janelas persistidas. Configurar cabeçalho de IP realmente sobrescrito pela infraestrutura, rate-limit global, CAPTCHA opcional para abuso/RSVP e Auth; não confiar em X-Forwarded-For fornecido livremente. Limpeza dos contadores antigos deve ser agendada. Não coletar IP em claro no banco.
+- `Origin` exato nos POSTs, cookies de sessão, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. Não renderizar strings de usuários com `innerHTML`; React escapa textos. Não logar body, Pix, tokens, documentos ou chaves. Definir CSP compatível com os mapas e fontes; não liberar `unsafe-inline` em produção.
+
+## Storage
+Bucket `repartiu-private`, `public=false`. Chaves `eventId/documentId`, sem nome de usuário no path. Nenhum INSERT/UPDATE/DELETE direto para anon/authenticated. Upload servidor valida escopo antes, arquivo/tamanho e revalida na RPC de registro. O starter aceita fotos JPEG/PNG/WebP até 3 MB, decodifica/normaliza via Sharp, remove EXIF e limita pixels. SQL/bucket permitem PDF internamente até 10 MiB, mas a API starter NÃO aceita PDF nem arquivos grandes até implementar quarentena, análise antimalware, política de segurança de conteúdo/entrega como download e upload direto controlado. UI fala nota fiscal/comprovante. Adicionar suporte a HEIC por conversão validada ou instrução clara; não aceitar MIME declarado sem decodificação. Limpar anexos órfãos após upload interrompido com job restrito e prazo (nunca apagar documento associado a pagamento/nota/capa). URLs assinadas 90s, path vem apenas de autorização no banco; para organizador, gerar com client autenticado sob RLS. Revogação não invalida uma URL já assinada até expirar.
+
+## Auth
+Cadastro nome, cidade, e-mail, telefone (XX) 9XXXX-XXXX, senha com força informativa. Auth armazena e-mail/senha; `profiles` armazena nome/cidade/telefone. Sem confirmação de e-mail e login automático após signup; Supabase requer mínimo técnico de 6 caracteres na configuração proposta, sem exigir classes de caracteres. Senha fraca dentro desse mínimo é permitida. Não armazenar senha/hash em tabela ou localStorage; usar Supabase Auth e SSR cookies. Após `signUp`, fazer upsert do perfil com `id=user.id`; se falhar, redirecionar para completar perfil (RPC create_event exige perfil). Perfil incompleto não vira organizador utilizável. Fluxo de alteração de email/senha e recuperação via Auth, sem expor dados de outros usuários. E-mail não verificado implica risco de cadastro com endereço de terceiros: não tratar como prova de identidade, usar CAPTCHA/rate-limits e deixar recuperação de senha funcional. Para confirmar e-mails de recuperação, SMTP e domínio/redirect URLs configurados.
+
+## Antes da produção
+- Use projeto Supabase novo/dedicado. Verifique versão Postgres, extensões, roles, grants, políticas Storage já existentes e migrations history. As migrations não são executadas aqui. Rodar local com Docker e `supabase db reset` SOMENTE LOCAL. O SQL foi revisado estaticamente, mas deve passar pgTAP real e testes de concorrência/API antes de produção. Nunca rodar `db reset --linked`, apagar dados ou usar senha/token de outro projeto.
+- Testar IDOR, token revogado, tentativa de ler provas de outro convidado, dois organizers, `anon` direto, role receiver, XSS, CSRF, abuso de RSVP, upload incorreto, corrida de vagas/fechamento/pagamento, saldo negativo e compensação, tipos gerados, atualização de auth cookies. A matriz e testes incluídos são ponto de partida, não garantia de ausência de falhas.
+- LGPD: finalidade clara, avisos de privacidade, acesso/correção/exclusão conforme necessidade e retenção definida, não publicar lista de devedores; exclusão de organizador deve transferir/arquivar eventos antes de apagar conta (FK restrict protege histórico). Definir fluxo de exportação/anonimização e retenção em produção. Não usar dados reais em demo.
+- Fontes oficiais: https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/guides/database/functions ; https://supabase.com/docs/guides/storage/security/access-control ; https://supabase.com/docs/guides/auth/general-configuration ; https://supabase.com/docs/guides/platform/personal-access-tokens ; https://supabase.com/docs/reference/cli/introduction

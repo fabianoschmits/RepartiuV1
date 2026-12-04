@@ -1,0 +1,221 @@
+:root {
+  color-scheme: dark;
+  --bg: #100e10;
+  --panel: #191619;
+  --panel-2: #221d22;
+  --line: #30292e;
+  --text: #f0e8dc;
+  --muted: #a99fa1;
+  --wine: #87344e;
+  --wine-hover: #9c3d5b;
+  --rose: #d18b9e;
+  --gold: #c5a575;
+  --green: #9fc4aa;
+  --red: #e09a9a;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: var(--font-serif), Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--rose);
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* 16px minimum to prevent iOS Safari auto-zoom on focus */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+.rp-container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.rp-app-shell {
+  min-height: 100dvh;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .rp-app-shell {
+    padding-bottom: 48px;
+  }
+}
+
+.rp-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 18px;
+}
+
+.rp-card-subtle {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.rp-btn:active {
+  transform: scale(0.98);
+}
+
+.rp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rp-btn-primary {
+  background: var(--wine);
+  color: var(--text);
+}
+
+.rp-btn-primary:hover:not(:disabled) {
+  background: var(--wine-hover);
+}
+
+.rp-btn-secondary {
+  background: var(--panel-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.rp-btn-secondary:hover:not(:disabled) {
+  border-color: var(--rose);
+}
+
+.rp-btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.rp-btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.rp-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.rp-input:focus {
+  border-color: var(--rose);
+}
+
+.rp-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.rp-badge-wine {
+  background: rgba(135, 52, 78, 0.22);
+  border-color: rgba(209, 139, 158, 0.35);
+  color: var(--rose);
+}
+
+.rp-badge-green {
+  background: rgba(159, 196, 170, 0.15);
+  border-color: rgba(159, 196, 170, 0.35);
+  color: var(--green);
+}
+
+.rp-badge-gold {
+  background: rgba(197, 165, 117, 0.15);
+  border-color: rgba(197, 165, 117, 0.35);
+  color: var(--gold);
+}
+
+.rp-badge-red {
+  background: rgba(224, 154, 154, 0.15);
+  border-color: rgba(224, 154, 154, 0.35);
+  color: var(--red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
