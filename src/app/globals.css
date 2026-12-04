@@ -64,6 +64,18 @@ input,
 select,
 textarea {
   font-size: 16px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+input[type='datetime-local'],
+input[type='date'],
+input[type='time'] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: block;
 }
 
 .rp-container {
