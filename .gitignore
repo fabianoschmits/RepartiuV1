@@ -13,3 +13,9 @@ supabase/.branches/
 Thumbs.db
 Repartiu_Antigravity_Atualizado.zip
 Repartiu_Antigravity_Atualizado/
+arquivos para a correcao/
+.repartiu-backup-*
+
+.vercel
+
+.repartiu-backup-*/

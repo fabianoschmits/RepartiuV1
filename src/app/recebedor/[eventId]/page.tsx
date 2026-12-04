@@ -1,55 +1,7 @@
 'use client';
-
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { BrandLogo } from '@/components/ui/BrandLogo';
-
-export default function RecebedorPage() {
-  const params = useParams<{ eventId: string }>();
-  const eventId = params.eventId;
-  const [data, setData] = useState<Record<string, unknown> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const hash = window.location.hash;
-    const match = hash.match(/token=([a-f0-9]{64})/i);
-    if (hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-
-    const endpoint = match ? '/api/receiver/accept' : '/api/receiver/me';
-    const body = match ? { eventId, token: match[1] } : { eventId };
-
-    fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setData)
-      .catch(() => setError('Acesso de recebedor inválido ou revogado.'));
-  }, [eventId]);
-
-  return (
-    <div style={{ minHeight: '100dvh', padding: '24px 20px 48px' }}>
-      <div className="rp-container" style={{ maxWidth: 600, display: 'grid', gap: 18 }}>
-        <BrandLogo href="/" size="sm" />
-        <h1 style={{ margin: 0, fontSize: 26 }}>Painel do recebedor</h1>
-        {error ? (
-          <div className="rp-card" style={{ color: 'var(--red)' }}>{error}</div>
-        ) : !data ? (
-          <div className="rp-card">Validando acesso...</div>
-        ) : (
-          <div className="rp-card" style={{ display: 'grid', gap: 10 }}>
-            <span className="rp-badge rp-badge-wine" style={{ justifySelf: 'start' }}>
-              Acesso financeiro delegado
-            </span>
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>
-              Você pode conferir comprovantes e confirmar ou rejeitar pagamentos deste evento.
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+import {useEffect,useState} from 'react';
+import {useParams} from 'next/navigation';
+import {BrandLogo} from '@/components/ui/BrandLogo';
+import {Panel,Btn,Dialog,Form,Field} from '@/components/repartiu/Ui';
+import {post,money,err,toCents,showDocument,status,type Row} from '@/lib/repartiu/api';
+export default function Page(){const {eventId}=useParams<{eventId:string}>(),[data,setData]=useState<Row|null>(null),[error,setError]=useState(''),[review,setReview]=useState<{p:Row;confirm:boolean}|null>(null);async function load(){setData(await post('/api/receiver/me',{eventId}))}useEffect(()=>{(async()=>{try{const token=new URLSearchParams(location.hash.slice(1)).get('token');if(token){history.replaceState(null,'',location.pathname);await post('/api/receiver/accept',{eventId,token})}await load()}catch(e){setError(err(e))}})()},[eventId]);return <main className="invite stack"><BrandLogo href="/"/><h1>{data?.title||'Painel do recebedor'}</h1>{data?.participants?.map((p:Row)=><Panel key={p.id}><div className="row between"><strong>{p.name}</strong><strong>{money(p.balance_cents)}</strong></div>{p.payments?.map((x:Row)=><div className="listrow" key={x.id}><div className="grow"><strong>{money(x.confirmed_cents??x.claimed_cents)}</strong><p>{status[x.status]||x.status}</p>{x.proof_document_id&&<Btn secondary onClick={()=>void showDocument('/api/receiver/document',{eventId,documentId:x.proof_document_id}).catch(e=>setError(err(e)))}>Ver comprovante</Btn>}</div>{x.status==='submitted'&&<div className="actions"><Btn onClick={()=>setReview({p:x,confirm:true})}>Confirmar</Btn><Btn secondary onClick={()=>setReview({p:x,confirm:false})}>Recusar</Btn></div>}</div>)}</Panel>)}{error&&<p className="notice red">{error}</p>}{!data&&!error&&<Panel>Validando acesso…</Panel>}{review&&<Dialog title={review.confirm?'Confirmar recebimento':'Recusar comprovante'} onClose={()=>setReview(null)}><Form submit={async f=>{await post('/api/receiver/review',{eventId,paymentId:review.p.id,confirm:review.confirm,amountCents:review.confirm?toCents(String(f.get('amount'))):null,reason:String(f.get('reason')||'')});await load();setReview(null)}}>{review.confirm&&<Field title="Valor recebido (R$)" name="amount" value={String(review.p.claimed_cents/100)} required/>}<Field title="Observação / motivo" name="reason" required={!review.confirm}/></Form></Dialog>}</main>}
