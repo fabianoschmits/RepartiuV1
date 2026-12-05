@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Playfair_Display } from 'next/font/google';
 import './globals.css';
+import { ToastViewport } from '@/components/repartiu/Toast';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -33,7 +34,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${dmSans.variable} ${playfair.variable}`}>
-      <body>{children}</body>
+      <body><ToastViewport />{children}</body>
     </html>
   );
 }

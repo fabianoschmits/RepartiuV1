@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { browserClient } from '@/lib/supabase/browser';
+import { err, notify } from '@/lib/repartiu/api';
 
 export default function RecuperarSenhaPage() {
   const router = useRouter();
@@ -39,12 +40,17 @@ export default function RecuperarSenhaPage() {
         redirectTo: `${window.location.origin}/recuperar-senha?etapa=nova`,
       });
       if (resetError) {
-        setError(resetError.message);
+        const msg = err(resetError.message);
+        setError(msg);
+        notify(msg, 'error');
         return;
       }
       setSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar recuperação.');
+      notify('Link de recuperação enviado por e-mail.', 'success');
+    } catch (e) {
+      const msg = err(e);
+      setError(msg);
+      notify(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -62,16 +68,21 @@ export default function RecuperarSenhaPage() {
       const supabase = browserClient();
       const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
       if (updateError) {
-        setError(updateError.message);
+        const msg = err(updateError.message);
+        setError(msg);
+        notify(msg, 'error');
         return;
       }
       setDone(true);
+      notify('Senha atualizada com sucesso!', 'success');
       setTimeout(() => {
         router.push('/app');
         router.refresh();
       }, 1200);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao atualizar senha.');
+    } catch (e) {
+      const msg = err(e);
+      setError(msg);
+      notify(msg, 'error');
     } finally {
       setLoading(false);
     }

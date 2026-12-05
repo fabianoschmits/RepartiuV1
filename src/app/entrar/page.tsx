@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { browserClient } from '@/lib/supabase/browser';
+import { err, notify } from '@/lib/repartiu/api';
 
 export default function EntrarPage() {
   const router = useRouter();
@@ -24,13 +25,18 @@ export default function EntrarPage() {
         password,
       });
       if (signInError) {
-        setError(signInError.message);
+        const msg = err(signInError.message);
+        setError(msg);
+        notify(msg, 'error');
         return;
       }
+      notify('Bem-vindo de volta!', 'success');
       router.push('/app');
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao entrar.');
+    } catch (e) {
+      const msg = err(e);
+      setError(msg);
+      notify(msg, 'error');
     } finally {
       setLoading(false);
     }
