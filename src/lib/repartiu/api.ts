@@ -10,6 +10,27 @@ export const iso=(v:string)=>v?new Date(v).toISOString():null;
 export const categories=['Alimentação','Bebidas sem álcool','Bebidas alcoólicas','Transporte','Local','Decoração','Outros'];
 export const rules={auto:'Automático pela categoria',food:'Quem vai comer',soft:'Quem bebe sem álcool',alcohol:'Quem bebe álcool',drinks:'Quem consome bebidas',general:'Participantes com consumo',selected:'Pessoas selecionadas',host:'Oferecida pelo anfitrião'};
 export const status:Record<string,string>={draft:'Em preparação',open:'Convites abertos',live:'Em andamento',ended:'Encontro encerrado',closed:'Acerto financeiro',done:'Tudo repartido',cancelled:'Cancelado',confirmed:'Confirmado',waiting:'Lista de espera',submitted:'Em conferência',rejected:'Recusado'};
+const ACTIVITY_LABELS:Record<string,(d:Row)=>string|null>={
+  guest_rsvp:()=>'Novo convidado confirmou presença',
+  guest_cancelled:()=>'Convidado solicitou desistência',
+  participant_updated:()=>'Participação atualizada',
+  waitlist_promoted:()=>'Grupo confirmado da lista de espera',
+  expense_added:()=>'Nova despesa registrada',
+  expense_voided:()=>'Despesa anulada',
+  invoice_imported:()=>'Nota fiscal registrada',
+  settlement_version:(d)=>`Rateio fechado (versão ${d?.version??1})`,
+  guest_payment_submitted:()=>'Comprovante de pagamento enviado',
+  payment_confirmed:()=>'Pagamento confirmado',
+  payment_rejected:()=>'Pagamento recusado',
+  manual_payment:()=>'Pagamento registrado manualmente',
+  group_manual_payment:()=>'Pagamento do grupo registrado',
+  credit_transferred:()=>'Repasse de crédito registrado',
+  meeting_ended:()=>'Encontro encerrado',
+  event_completed:()=>'Evento concluído e tudo repartido',
+  event_cancelled:()=>'Evento cancelado',
+  event_status:(d)=>{const s=String(d?.status||'');if(s==='open')return 'Convites abertos para os convidados';if(s==='live')return 'Encontro iniciado';if(s==='ended')return 'Encontro encerrado';if(s==='closed')return 'Rateio fechado';return null},
+};
+export function formatActivity(x:Row):string|null{const fn=ACTIVITY_LABELS[String(x?.action||'')];return fn?fn(x?.details||{}):null}
 export async function rpc<T=any>(name:string,args:Row={}){const {data,error}=await db().rpc(name,args);if(error)throw Error(err(error.message));return data as T}
 export async function rows(table:string,event:string){const {data,error}=await db().from(table).select('*').eq('event_id',event);if(error)throw Error(err(error.message));return (data||[]) as Row[]}
 export async function post<T=any>(url:string,data:Row|FormData){const res=await fetch(url,{method:'POST',...(data instanceof FormData?{body:data}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});const j=await res.json();if(!res.ok)throw Error(err(typeof j.error==='string'?j.error:'Não foi possível concluir a operação.'));return j as T}
