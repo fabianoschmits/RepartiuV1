@@ -1,5 +1,7 @@
 export function phoneDigits(v:string){const d=v.replace(/\D/g,'');return d.length===13&&d.startsWith('55')?d.slice(2):d}
 export function formatPhone(v:string){const d=phoneDigits(v).slice(0,11);if(!d)return '';if(d.length<=2)return '('+d;return '('+d.slice(0,2)+') '+d.slice(2,7)+(d.length>7?'-'+d.slice(7):'')}
+const NAME_PARTICLES=new Set(['da','de','do','das','dos','e','del','di','van','von']);
+export function formatPersonName(v:string){let i=0;return v.replace(/[^\s]+/g,w=>{const low=w.toLowerCase(),first=i++===0;if(!first&&NAME_PARTICLES.has(low))return /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(w)?w[0].toLocaleUpperCase('pt-BR')+low.slice(1):low;return w[0].toLocaleUpperCase('pt-BR')+low.slice(1)})}
 export const validMobile=(v:string)=>/^[1-9][0-9]9[0-9]{8}$/.test(phoneDigits(v));
 export function formatBRL(cents:number){if(!Number.isSafeInteger(cents))throw Error('Valor inválido');return (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 export function toCents(v:string){const s=v.trim().replace(/^R\$\s*/,'');if(!/^\d+(?:[.,]\d{1,2})?$/.test(s))throw Error('Use um valor com até duas casas decimais');const [a,b='']=s.replace(',','.').split('.');const result=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(result)||result>100000000000)throw Error('Valor fora do limite');return result}

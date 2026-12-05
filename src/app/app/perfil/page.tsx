@@ -84,7 +84,7 @@ export default function Page() {
               notify('Dados salvos com sucesso.', 'success');
             }}
           >
-            <Field name="name" title="Nome" value={p.full_name} required />
+            <Field name="name" title="Nome" value={p.full_name} capitalizeName required />
             <CityStateSelect value={city} onChange={setCity} required />
             <Phone value={phone} onChange={setPhone} required />
             <p className="sub">{p.email}</p>

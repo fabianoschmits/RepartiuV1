@@ -1,7 +1,7 @@
 import { browserClient } from '@/lib/supabase/browser';
-import {formatBRL,toCents,phoneDigits,formatPhone,validMobile,navigationLinks} from '@/lib/domain/format';
+import {formatBRL,toCents,phoneDigits,formatPhone,formatPersonName,validMobile,navigationLinks} from '@/lib/domain/format';
 import { notify } from '@/components/repartiu/Toast';
-export {formatBRL,toCents,phoneDigits,formatPhone,validMobile,navigationLinks,notify};
+export {formatBRL,toCents,phoneDigits,formatPhone,formatPersonName,validMobile,navigationLinks,notify};
 export type Row=Record<string,any>;
 export const db=()=>browserClient();
 export const money=(n:unknown)=>formatBRL(Number(n??0));
